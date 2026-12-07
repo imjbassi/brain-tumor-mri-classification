@@ -129,6 +129,8 @@ tooling, please cite the archived release:
 
 ## Preprint
 
+*Complete Patient-Level Leakage Among Traceable Images in a Widely Used Brain Tumor MRI Benchmark* is posted on [Research Square](https://www.researchsquare.com/article/rs-11078963/v1) (DOI 10.21203/rs.3.rs-11078963/v1) and has been under review at Scientific Reports since October 2026.
+
 An earlier version of this work was posted as:
 
 **Bassi, J.** (2025). *Brain Tumor Classification with Pretrained CNNs in PyTorch*.
