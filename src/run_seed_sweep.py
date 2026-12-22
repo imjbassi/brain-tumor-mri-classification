@@ -12,7 +12,7 @@ Used for both the seed-variance table and the leaky/clean split comparison:
 Each run is a fresh `train.py` subprocess (clean GPU state per run), followed
 by evaluation on that dataset's held-out test set. Results accumulate in
 runs/<tag>/results.json and the script is resumable: rerunning skips any seed
-whose checkpoint already exists.
+whose training ran to completion (checkpoint and history.json both present).
 """
 import argparse
 import csv
@@ -36,9 +36,19 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def train_one(run_dir, data_dir, seed, augment, freeze, epochs, group_map=None):
     ckpt = os.path.join(run_dir, "tumor_model.pth")
+    # train.py saves the checkpoint at every validation improvement and writes
+    # history.json only once training has finished, so a checkpoint without a
+    # history is a partial model left by an interrupted run and must be retrained.
+    hist = os.path.join(run_dir, "history.json")
     if os.path.exists(ckpt):
-        print(f"  [{os.path.basename(run_dir)}] checkpoint exists, skipping training")
-        return ckpt
+        if os.path.exists(hist):
+            print(f"  [{os.path.basename(run_dir)}] checkpoint exists, skipping training")
+            return ckpt
+        print(f"  [{os.path.basename(run_dir)}] checkpoint is from an unfinished run, retraining")
+        os.remove(ckpt)
+    elif os.path.exists(hist):
+        # a history kept from an earlier run would make an interrupted retrain look finished
+        os.remove(hist)
 
     cmd = [sys.executable, os.path.join("src", "train.py"),
            "--data_dir", data_dir, "--seed", str(seed), "--epochs", str(epochs),

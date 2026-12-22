@@ -66,7 +66,7 @@ class BrainMRIDataset(Dataset):
         self.labels = []
         for cls_name in classes:
             class_dir = os.path.join(root_dir, cls_name)
-            for filename in os.listdir(class_dir):
+            for filename in sorted(os.listdir(class_dir)):
                 if filename.lower().endswith((".png", ".jpg", ".jpeg")):
                     self.image_paths.append(os.path.join(class_dir, filename))
                     self.labels.append(self.class_to_idx[cls_name])

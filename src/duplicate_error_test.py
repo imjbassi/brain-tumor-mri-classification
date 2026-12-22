@@ -102,7 +102,15 @@ def main():
     print(f"duplicate definition: {source}")
     by_seed = load_seed_predictions(args.runs)
     paths = sorted(next(iter(by_seed.values())))
-    is_dup = np.array([p in dup for p in paths])
+    # match on file name: the path prefix depends on where the data directory
+    # sits, and file names are unique across the dataset
+    dup_names = {Path(p).name for p in dup}
+    is_dup = np.array([Path(p).name in dup_names for p in paths])
+    if not is_dup.any() or is_dup.all():
+        raise SystemExit(
+            f"{int(is_dup.sum())} of {len(paths)} prediction rows matched a duplicated "
+            "image; check --data_dir / --manifest against the predictions in --runs."
+        )
 
     # image-level: pool the ten models, so each image carries its mean error rate
     errors = np.array([

@@ -40,7 +40,7 @@ def fig_per_class(cv):
     seeds = cv["seeds"]
 
     # released split (10 seeds) and deduplicated (10 seeds)
-    released = {"glioma": 0.9913, "meningioma": 0.9870, "notumor": 0.9951, "pituitary": 0.9967}
+    released = {"glioma": 0.9913, "meningioma": 0.9847, "notumor": 0.9960, "pituitary": 0.9957}
     dedup = {"glioma": 0.9929, "meningioma": 0.9845, "notumor": 0.9992, "pituitary": 0.9971}
     patient = {c: float(np.mean([cv["per_replicate"][s]["per_class_f1"][c] for s in seeds]))
                for c in classes}
@@ -76,9 +76,7 @@ def fig_fold_spread(cv):
     folds = np.array(vc["fold_means"]) * 100
     seeds = cv["seeds"]
     pooled = np.mean([cv["per_replicate"][s]["accuracy"] for s in seeds]) * 100
-    cis = [cv["per_replicate"][s]["bootstrap_ci95"] for s in seeds]
-    lo = np.mean([c[0] for c in cis]) * 100
-    hi = np.mean([c[1] for c in cis]) * 100
+    lo, hi = (v * 100 for v in cv["pooled_bootstrap_ci95"])
 
     # per-fold, per-seed points
     pts = []
