@@ -37,7 +37,22 @@ def save_checkpoint(path, model, class_names, model_name, extra=None):
 
 
 def load_checkpoint(path, map_location="cpu"):
-    ckpt = torch.load(path, map_location=map_location, weights_only=False)
+    # weights_only=True restricts the loader to tensors and plain Python
+    # containers; a pickled arbitrary object is rejected instead of executed.
+    # The current train.py saves model_state/class_names/model_name, which are
+    # all allowed. An old checkpoint with other pickled objects must be
+    # re-saved through the current save_checkpoint().
+    try:
+        ckpt = torch.load(path, map_location=map_location, weights_only=True)
+    except FileNotFoundError:
+        raise
+    except Exception as exc:
+        raise ValueError(
+            f"Could not safely load '{path}': checkpoints are loaded with weights_only=True. "
+            "Only tensors and plain metadata saved by the current train.py are accepted; "
+            "legacy or arbitrary pickled checkpoints are rejected without being executed. "
+            "Re-save the checkpoint through the current training code."
+        ) from exc
     if "model_state" not in ckpt:
         raise ValueError(
             f"'{path}' looks like an old-style checkpoint (state_dict only). "

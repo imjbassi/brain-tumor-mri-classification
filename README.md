@@ -175,10 +175,19 @@ Folder names inside `Training/`/`Testing/` may vary slightly depending on which 
 ```bash
 git clone https://github.com/imjbassi/Brain-Tumor-MRI-Classification.git
 cd Brain-Tumor-MRI-Classification
+
+# GPU build used for the reported results (CUDA 12.6; Python 3.14.2 on Windows 11):
+pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cu126
 pip install -r requirements.txt
+
+# CPU-only alternative:
+pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements-cpu.txt
 ```
 
-For GPU training, install a CUDA-enabled PyTorch build for your GPU/driver instead of the default CPU wheel (see [pytorch.org](https://pytorch.org/get-started/locally/)).
+`requirements.txt` pins the exact `+cu126` torch/torchvision builds used for the paper. Those local-version tags exist only on the PyTorch index, so install torch and torchvision from that index first (as above); plain `pip install -r requirements.txt` on a fresh machine cannot find them on PyPI. `requirements-cpu.txt` is the CPU equivalent. For another GPU/driver, install a matching PyTorch build and keep the remaining pins.
+
+Training, evaluation and inference in this repository load checkpoints with `torch.load(..., weights_only=True)` (`src/utils.py`); a pickled arbitrary object is rejected without being executed. Legacy checkpoints with other pickled objects must be re-saved by the current training code.
 
 ---
 
@@ -196,7 +205,7 @@ python src/train.py \
     --augment
 ```
 
-* The `Training` split is stratified 80/20 into train and validation sets; `Testing` is kept fully held out for `evaluate.py`.
+* Without `--group_map`, the `Training` split is stratified 80/20 by class into train and validation sets, and `Testing` is kept fully held out for `evaluate.py`. With `--group_map`, validation uses patient-grouped `GroupShuffleSplit` so no patient straddles the split; that grouped split is not stratified by class, so class proportions can differ between train and validation.
 * `--augment` turns on random flip/rotation/color-jitter for training images.
 * `--balance_classes` uses a class-weighted sampler if your class counts are uneven.
 * Training stops early if validation loss hasn't improved for `--patience` epochs (default 5), and the learning rate is halved on a plateau.
@@ -380,8 +389,27 @@ pdflatex main.tex
 
 ---
 
+## Tests and CI
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests here cover safe checkpoint loading: a current checkpoint round-trips with its class names and model name, an arbitrary pickled object is rejected without its `__reduce__` running, and a legacy bare state_dict gets a clear error. CI runs them on Python 3.12 with the CPU PyTorch build, plus a byte-compile of `src/` and `tests/`. Reproducing the paper's numbers still requires the external 7,023-image dataset, the CUDA build and a GPU; CI does not train models or download the dataset.
+
+---
+
 ## Citation
 
 **Dataset**:
 
 > Ghaffar, A. (2024). *Brain Tumor Classification (MRI)*. Mendeley Data, V1. [https://doi.org/10.17632/w4sw3s9f59.1](https://doi.org/10.17632/w4sw3s9f59.1)
+
+
+---
+
+## License
+
+Copyright (c) 2026 Jaiveer Bassi.
+
+The code (`src/`, `tests/`) is licensed under the MIT License, see [LICENSE](LICENSE). The manuscript, figures, documentation and derived result files (`paper/`, `runs/`, the manifests and reports) are licensed under Creative Commons Attribution 4.0 International, see [LICENSE-CC-BY-4.0](LICENSE-CC-BY-4.0). The brain MRI dataset is not redistributed here and remains subject to its own upstream terms.

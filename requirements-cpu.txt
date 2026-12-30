@@ -1,0 +1,18 @@
+# CPU-only reproduction of the pinned environment.
+#
+# The paper's results used torch/torchvision with a +cu126 local version tag
+# (see requirements.txt). For CPU-only runs, install the CPU wheels first:
+#
+#   pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-cpu.txt
+#
+# The remaining direct pins match requirements.txt exactly.
+
+torch==2.14.0
+torchvision==0.29.0
+numpy==2.4.2
+scipy==1.17.0
+scikit-learn==1.9.0
+matplotlib==3.10.8
+Pillow==12.1.1
+h5py==3.16.0
